@@ -8,6 +8,9 @@ import react from "@astrojs/react"
 import mdx from "@astrojs/mdx"
 
 import sitemap from "@astrojs/sitemap"
+import { getContentLastmod } from "./src/sitemap-lastmod.mjs"
+
+const contentLastmod = getContentLastmod()
 
 // https://astro.build/config
 export default defineConfig({
@@ -23,13 +26,20 @@ export default defineConfig({
   integrations: [
     tailwind(),
     compress(),
-    robotsTxt(),
+    robotsTxt({
+      policy: [{ userAgent: "*", allow: "/", disallow: ["/admin/", "/api/"] }]
+    }),
     react(),
     mdx(),
     sitemap({
       filter: (page) =>
         new URL(page).pathname.replace(/\/$/, "") !==
-        "/projets/extension-chrome-odesli"
+        "/projets/extension-chrome-odesli",
+      serialize(item) {
+        const path = new URL(item.url).pathname.replace(/\/$/, "")
+        const lastmod = contentLastmod.get(path)
+        return lastmod ? { ...item, lastmod: lastmod.toISOString() } : item
+      }
     })
   ],
   output: "hybrid",
